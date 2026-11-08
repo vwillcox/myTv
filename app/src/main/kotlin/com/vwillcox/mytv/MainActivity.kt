@@ -184,6 +184,7 @@ private fun Root(app: App, cfg: Config, events: SharedFlow<String>) {
                         ui, cfg, all.filter { it.pkg !in cfg.hidden || it.pkg in cfg.favourites }, actions,
                         onStore = { app.apps.store() }, onInstall = { ui.open(Panel.Page("phone")) },
                         onSettings = { ui.open(Panel.Page("apps")) }, onSystem = { app.system.openSystem(SystemPages.first()) },
+                        storeLabel = app.apps.storeLabel,
                     )
                     else -> BrowseScreen(ui, Tab.valueOf(shown), feed, cfg, favourites, actions)
                 }

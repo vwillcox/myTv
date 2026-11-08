@@ -1,7 +1,6 @@
 package com.vwillcox.mytv.ui
 
 import android.app.role.RoleManager
-import android.content.ComponentName
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -120,7 +119,7 @@ private fun Page(ui: HomeUi, id: String, cfg: Config, feed: FeedState, all: List
             item { PanelItem("Library", feed.libraryProblem ?: "From AllMedia · titles open there", Icons.Rounded.Storage, chevron = true) { go("library") } }
             item { PanelItem("Popular titles", if (cfg.popular.tmdbKey.isBlank()) "No TMDB key: using your library's ratings" else "From TMDB, matched to your library", Icons.Rounded.TrendingUp, chevron = true) { go("popular") } }
             item { PanelItem("Set up from your phone", "TMDB key, install APKs, background photo", Icons.Rounded.PhoneAndroid, chevron = true) { go("phone") } }
-            item { PanelItem("Home button", if (sys.homeServiceOn && cfg.overrideHome) "Opens ${cfg.look.brand.ifBlank { "myTV" }}" else "Opens Google TV", Icons.Rounded.Home, chevron = true) { go("home") } }
+            item { PanelItem("Home button", if (sys.homeServiceOn && cfg.overrideHome) "Opens ${cfg.look.brand.ifBlank { "myTV" }}" else "Opens ${sys.platform.label}", Icons.Rounded.Home, chevron = true) { go("home") } }
             item { PanelItem("Android settings", "Network, display, remotes, apps…", Icons.Rounded.Settings, chevron = true) { go("system") } }
             item { PanelItem("Permissions", "What this app can and can't reach", Icons.Rounded.Lock, chevron = true) { go("permissions") } }
             item { PanelItem("About", "Version ${BuildConfig.VERSION_NAME}", Icons.Rounded.Info) {} }
@@ -322,27 +321,42 @@ private fun Page(ui: HomeUi, id: String, cfg: Config, feed: FeedState, all: List
             val on = remember(tick) { sys.homeServiceOn }
             val context = LocalContext.current
             LaunchedEffect(Unit) { while (true) { delay(1500); tick++ } }
-            SidePanel("Home button", "Google TV keeps the Home button for itself. The Home button service takes it back: a press opens this home screen, a long press opens these settings. It also opens YouTube, AllMedia and Railcam from the YouTube, Netflix and ★ buttons, and each of these buttons puts the TV on this input.", key = key) {
+            val fire = sys.platform.isFire
+            val about = if (fire) {
+                "Fire TV keeps the Home button for itself and always opens its own home screen first, so the Home button " +
+                    "service puts this one straight back in front of it. It does the same when the TV starts or wakes. " +
+                    "Holding Home still opens Fire TV's quick settings."
+            } else {
+                "Google TV keeps the Home button for itself. The Home button service takes it back: a press opens this home " +
+                    "screen, a long press opens these settings. It also opens YouTube, AllMedia and Railcam from the YouTube, " +
+                    "Netflix and ★ buttons, and each of these buttons puts the TV on this input."
+            }
+            SidePanel("Home button", about, key = key) {
                 item { PanelToggle("Home button opens ${cfg.look.brand.ifBlank { "myTV" }}", if (on) "The service is on" else "The service is off", cfg.overrideHome && on) { want ->
                     store.update { it.copy(overrideHome = want) }
-                    if (want && !on && !sys.setHomeService(true)) sys.openSystem(SystemPages.first { it.label == "Accessibility" })
+                    // Fire OS hides its accessibility settings, so without the adb grant there is nowhere to send the owner.
+                    if (want && !on && !sys.setHomeService(true) && !fire) sys.openSystem(SystemPages.first { it.label == "Accessibility" })
                     tick++
                 } }
-                item {
+                if (fire && !sys.canWriteSecure) item {
+                    PanelItem("Needs one adb command", "adb shell pm grant ${context.packageName} android.permission.WRITE_SECURE_SETTINGS", Icons.Rounded.Lock) { tick++ }
+                }
+                // Fire OS sends HDMI-CEC itself when Home is pressed, and ignores which app is the default home.
+                if (!fire) item {
                     val input by app.inputSwitch.state.collectAsState()
                     PanelToggle("Switch the TV to this input", if (cfg.switchInput) input.text else "Off", cfg.switchInput) { want ->
                         store.update { it.copy(switchInput = want) }
                         if (want) app.inputSwitch.switchHere()
                     }
                 }
-                item {
+                if (!fire) item {
                     PanelItem("Make this the default home app", "So Back from an app comes here", Icons.Rounded.Home) {
                         val rm = context.getSystemService(RoleManager::class.java)
                         runCatching { (context as android.app.Activity).startActivityForResult(rm.createRequestRoleIntent(RoleManager.ROLE_HOME), 1) }
                     }
                 }
-                item { PanelItem("Open Google TV's home screen", "Without switching anything off", Icons.Rounded.Tv) {
-                    app.apps.start(android.content.Intent(android.content.Intent.ACTION_MAIN).setComponent(ComponentName("com.google.android.apps.tv.launcherx", "com.google.android.apps.tv.launcherx.home.HomeActivity")))
+                item { PanelItem("Open ${sys.platform.label}'s home screen", "Until you open an app from there", Icons.Rounded.Tv) {
+                    sys.showStockHome()
                 } }
             }
         }

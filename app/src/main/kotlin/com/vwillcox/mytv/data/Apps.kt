@@ -17,6 +17,7 @@ import android.net.Uri
 import android.provider.Settings
 import android.util.LruCache
 import androidx.core.graphics.drawable.toBitmap
+import com.vwillcox.mytv.system.Platform
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -50,6 +51,10 @@ private val Sideloaders = setOf("com.android.shell", "com.android.packageinstall
 
 class AppRepository(private val context: Context, private val scope: CoroutineScope) {
     private val pm = context.packageManager
+    private val platform = Platform.of(context)
+
+    /** The TV's own app store: the Play Store, or on a Fire TV the Amazon Appstore. */
+    val storeLabel get() = if (platform.isFire) "Appstore" else "Play Store"
     private val _apps = MutableStateFlow<List<TvApp>>(emptyList())
     val apps: StateFlow<List<TvApp>> = _apps
     private val loaded = kotlinx.coroutines.CompletableDeferred<Unit>()
@@ -147,8 +152,11 @@ class AppRepository(private val context: Context, private val scope: CoroutineSc
 
     fun uninstall(pkg: String) = start(Intent(Intent.ACTION_DELETE, Uri.parse("package:$pkg")))
     fun info(pkg: String) = start(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$pkg")))
-    fun store(pkg: String? = null) = if (pkg == null) launch(PLAY_STORE) else
-        start(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$pkg")).setPackage(PLAY_STORE))
+    fun store(pkg: String? = null) = when {
+        pkg == null -> launch(platform.store)
+        platform.isFire -> start(Intent(Intent.ACTION_VIEW, Uri.parse("amzn://apps/android?p=$pkg")).setPackage(platform.store))
+        else -> start(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$pkg")).setPackage(PLAY_STORE))
+    }
 
     fun start(intent: Intent): Boolean = runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
 

@@ -1,6 +1,6 @@
 # myTV
 
-A Google TV-style home screen for the Google TV Streamer, with an LCARS theme.
+A Google TV-style home screen for the Google TV Streamer and the Fire TV Stick, with an LCARS theme.
 
 myTV is a native Android TV launcher in Kotlin and Compose. It's built for the remote's D-pad, OK, Back and Home.
 
@@ -67,6 +67,50 @@ Then, on the TV, in myTV's settings:
 - **Home button**: switch on "Home button opens myTV", and choose "Make this the default home app".
 - **Permissions**: shows what's been granted.
 - **Popular titles**: add a TMDB key from the phone setup page (scan the QR code).
+
+## Fire TV
+
+Fire OS handles the Home button inside the system, before any app sees it, and always opens Amazon's home screen. Without
+root, Amazon's launcher can't be switched off or swapped for another: `pm disable-user` refuses it, the default home
+app is ignored, and the system-user exploit that older tools used was patched in October 2025. Amazon's own "Home
+pressed" broadcasts reach only Amazon's apps.
+
+So on a Fire TV the Home button service watches for Amazon's home screen coming to the front and puts myTV straight back
+in front of it. This is how Projectivy's "override", Home on Fire and the other current Fire TV launchers work too. On
+a Fire TV Stick 4K Max with Fire OS 8.1.8.5, Home from inside an app gives about half a second of black screen, then
+myTV. Home from myTV stays on myTV, and Amazon's screen doesn't show in either case. The service also brings myTV up
+when the stick starts and when it wakes from standby.
+
+Install it, grant the two permissions, and open it once:
+
+```bash
+adb connect <fire tv address>:5555
+adb install -r app/build/outputs/apk/release/app-release.apk
+adb shell pm grant com.vwillcox.mytv android.permission.READ_TV_LISTINGS
+adb shell pm grant com.vwillcox.mytv android.permission.WRITE_SECURE_SETTINGS
+adb shell am start -n com.vwillcox.mytv/.MainActivity
+```
+
+Fire OS hides its accessibility settings, so myTV switches its Home button service on itself, using
+WRITE_SECURE_SETTINGS. Fire OS switches the service off again whenever myTV is force-stopped, and myTV switches it back on
+the next time it starts (after a restart, an update or being opened).
+
+What's different from Google TV:
+
+- **Holding Home** opens Fire TV's quick settings, as before. myTV's settings are the gear at the top of its screen.
+- **Amazon's home screen**: Settings → Home button → Open Fire TV's home screen. myTV stays out of the way until you
+  open an app from there, myTV included (it's in Amazon's list of apps). A Home press while you're on Amazon's home
+  screen can't be seen, so it stays there.
+- **Fire TV's settings** open by passing through Amazon's home screen for a moment. myTV doesn't count that as Home when it
+  opened the settings itself, or when they're opened with OK from an app or one of Fire TV's own screens. Settings opened
+  some other way, by voice for example, may end up behind myTV. Open them from myTV instead.
+- **The YouTube, Netflix and ★ buttons, and switching the TV's input**, are Google TV only. Fire OS handles its remote's
+  app buttons and HDMI-CEC itself.
+- **Store**: the Apps tab opens the Amazon Appstore.
+- Some apps keep their playback controls on screen while any accessibility service is on. People have reported this
+  for Prime Video with Projectivy's override.
+- Amazon can change any of this in an update. Fire TV devices that run Vega OS, such as the Fire TV Stick 4K Select,
+  can't install apps from outside the Appstore at all.
 
 ## Licences
 

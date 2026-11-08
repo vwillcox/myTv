@@ -48,7 +48,7 @@ import com.vwillcox.mytv.data.TvApp
 
 /** The Apps tab: getting and installing apps, then every app, Your apps first. */
 @Composable
-fun AppsScreen(ui: HomeUi, cfg: Config, all: List<TvApp>, actions: RowActions, onStore: () -> Unit, onInstall: () -> Unit, onSettings: () -> Unit, onSystem: () -> Unit) {
+fun AppsScreen(ui: HomeUi, cfg: Config, all: List<TvApp>, actions: RowActions, onStore: () -> Unit, onInstall: () -> Unit, onSettings: () -> Unit, onSystem: () -> Unit, storeLabel: String = "Play Store") {
     val tones = LocalTones.current
     val banner = cfg.look.appStyle == AppStyle.BANNER
     val grid = rememberLazyGridState()
@@ -66,7 +66,7 @@ fun AppsScreen(ui: HomeUi, cfg: Config, all: List<TvApp>, actions: RowActions, o
                 Modifier.padding(start = 10.dp, bottom = 18.dp).focusRequester(ui.entry).upToTab(ui).focusRestorer(),
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                ActionTile(Icons.Rounded.Shop, "Play Store", "Get more apps", onStore)
+                ActionTile(Icons.Rounded.Shop, storeLabel, "Get more apps", onStore)
                 ActionTile(Icons.Rounded.InstallMobile, "Install an APK", "From your phone or a link", onInstall)
                 ActionTile(Icons.Rounded.Tune, "Your apps", "Order, hide, icon style", onSettings)
                 ActionTile(Icons.Rounded.Settings, "Android settings", "The TV's own settings", onSystem)

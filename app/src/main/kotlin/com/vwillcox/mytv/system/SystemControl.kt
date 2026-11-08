@@ -41,6 +41,9 @@ val SystemPages = listOf(
 class SystemControl(private val context: Context, private val apps: AppRepository, private val store: ConfigStore) {
     private val resolver get() = context.contentResolver
 
+    /** Google TV or Fire TV, whose home screens are each kept behind the Home button differently. */
+    val platform = Platform.of(context)
+
     val canWriteSecure get() = context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
     val canReadListings get() = context.checkSelfPermission(READ_TV_LISTINGS) == PackageManager.PERMISSION_GRANTED
     val canInstall get() = context.packageManager.canRequestPackageInstalls()
@@ -89,12 +92,16 @@ class SystemControl(private val context: Context, private val apps: AppRepositor
             putSecure(Settings.Secure.ACCESSIBILITY_ENABLED, if (list.isEmpty()) "0" else "1")
     }
 
+    /** The TV's own home screen, opened without myTV coming straight back in front of it. */
+    fun showStockHome() = HomeButtonService.showStockHome(context)
+
     private fun putSecure(name: String, value: String): Boolean =
         runCatching { Settings.Secure.putString(resolver, name, value) }.onFailure { warn(name, it) }.getOrDefault(false)
 
     private fun warn(name: String, e: Throwable) = Log.w("myTvSystem", "Couldn't set $name: $e")
 
     fun openSystem(page: SystemPage) {
+        HomeButtonService.expectSettings()
         if (!apps.start(Intent(page.action))) apps.start(Intent(Settings.ACTION_SETTINGS))
     }
 
