@@ -20,7 +20,10 @@ class ProfileProvider : ContentProvider() {
 
     override fun query(uri: Uri, projection: Array<out String>?, selection: String?, args: Array<out String>?, sort: String?): Cursor {
         val cursor = MatrixCursor(arrayOf("person", "name"))
-        val who = context!!.app.store.value.watching
+        // AllMedia's question can be what starts the app; still not started after the wait, nobody is chosen.
+        val app = context!!.app
+        if (!app.awaitStarted()) return cursor
+        val who = app.store.value.watching
         if (uri.lastPathSegment == "active" && who != null && who.id.isNotBlank()) cursor.addRow(arrayOf(who.id, who.name))
         return cursor
     }

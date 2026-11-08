@@ -30,6 +30,8 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 class App : Application(), SingletonImageLoader.Factory {
     lateinit var store: ConfigStore
@@ -48,6 +50,14 @@ class App : Application(), SingletonImageLoader.Factory {
         private set
     lateinit var inputSwitch: InputSwitch
         private set
+
+    private val started = CountDownLatch(1)
+
+    /**
+     * Waits up to [seconds] for [onCreate] to finish, and says whether it did. Android publishes the profile provider
+     * before it runs, so when AllMedia's question starts the app, it can arrive while the app is still setting up.
+     */
+    fun awaitStarted(seconds: Long = 5): Boolean = started.await(seconds, TimeUnit.SECONDS)
 
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -72,6 +82,7 @@ class App : Application(), SingletonImageLoader.Factory {
         // AllMedia says when its answers change (something played, someone added); a burst of those is one refresh.
         scope.launch { library.changes().collectLatest { delay(1500); feed.libraryChanged() } }
         feed.refresh()
+        started.countDown()
     }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader = ImageLoader.Builder(context)
