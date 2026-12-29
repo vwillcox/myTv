@@ -14,3 +14,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "myTv"
 include(":app")
+include(":music")

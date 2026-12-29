@@ -1,6 +1,8 @@
 .gradle/
 build/
 app/build/
+music/build/
+__pycache__/
 local.properties
 .kotlin/
 *.apk

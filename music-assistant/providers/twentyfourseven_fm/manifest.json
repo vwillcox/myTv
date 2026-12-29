@@ -1,0 +1,14 @@
+{
+  "domain": "twentyfourseven_fm",
+  "name": "24seven.FM",
+  "description": "Five listener-supported stations: 1980s.FM, Adagio.FM, Death.FM, Entranced.FM and StreamingSoundtracks.com, with the song and its cover as they play.",
+  "documentation": "https://24seven.fm/developers.php",
+  "type": "music",
+  "requirements": [],
+  "codeowners": ["@vwillcox"],
+  "credits": ["[24seven.FM](https://24seven.fm)"],
+  "provides": ["radio"],
+  "icon": "radio",
+  "multi_instance": false,
+  "stage": "beta"
+}
